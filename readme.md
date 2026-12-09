@@ -72,12 +72,32 @@ export class ExampleMail extends MailComponent {
 }
 ```
 
+### Rendering
+- Text and attribute values are escaped, so user input (like names) can be rendered safely. The content of `<style>` and `<script>` is inserted as it is.
+- `null`, `undefined` and booleans are not rendered, which allows conditional content like `{condition && <p>...</p>}`. Nested arrays are flattened.
+- Void elements (`<img>`, `<meta>`, `<br>`, ...) are rendered without closing tag, `<html>` is prefixed with `<!DOCTYPE html>`.
+- Attributes with `null`, `undefined` or `false` are omitted, `true` renders a boolean attribute.
+
+Use `MailNode.raw(html)` for markup which can't be expressed in TSX, like outlook conditional comments. It is not escaped, so never pass user input to it (or escape it with the exported `escapeHtml` first).
+
+```ts
+{MailNode.raw('<!--[if mso]><style>* { font-family: Arial, sans-serif !important; }</style><![endif]-->')}
+```
+
+### Plain text version
+Every mail is also sent as plain text, generated from the rendered nodes:
+- Headings, paragraphs, list items and table rows are separated by an empty line, `<div>`, `<br>` and `<hr>` end with a line break.
+- Links contain their target, like `Open website (https://example.com)`.
+- Images are represented by their `alt` text.
+- `<head>`, `<title>`, `<style>`, `<script>`, `<svg>`, `<button>` and raw html are left out.
+
+### Sending
 Finally a mail can be simply sent like this:
 ```ts
 mailer.send(RECIPIENTS, new ExampleMail());
 ```
 
-The recipients can be a single string or an of strings. The send method returns a Promise\<void>.
+The recipients can be a single string or an array of strings. The send method returns a Promise\<void>.
 
 > It's strongly recommended to use `then`, `catch` and `finally` instead of awaiting the promise to prevent blocking the request for multiple seconds. The `Mailer` is designed as a fire and forget principle.
 
