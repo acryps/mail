@@ -1,4 +1,4 @@
-import { createTransport, Transporter } from 'nodemailer';
+import { createTransport, SendMailOptions, Transporter } from 'nodemailer';
 import { MailComponent } from "./mail-component";
 
 export type MailContent = {
@@ -10,6 +10,11 @@ export type MailContent = {
 export type Mail = {
 	recipients: string[];
 } & MailContent;
+
+export type MailAddress = string | {
+	name: string;
+	address: string;
+}
 
 type DKIM = {
 	domainName: string,
@@ -25,14 +30,21 @@ type SendRetryOptions = {
 export class Mailer {
 	private transporter: Transporter;
 
+	private replyTo?: MailAddress;
 	private dkim?: DKIM;
 	private sendRetryOptions?: SendRetryOptions;
 
 	constructor(
-		private sender: string,
+		private sender: MailAddress,
 		configuration: object
 	) {
 		this.transporter = createTransport(configuration);
+	}
+
+	setReplyTo(address: MailAddress) {
+		this.replyTo = address;
+
+		return this;
 	}
 
 	addDKIM(domain: string, privateKey: string, keySelector: string = 'default') {
@@ -59,8 +71,9 @@ export class Mailer {
 
 		const rendered = component.render();
 
-		const options: any = {
+		const options: SendMailOptions = {
 			from: this.sender,
+			replyTo: this.replyTo,
 			to: Array.isArray(recipients) ? recipients.join(', ') : recipients,
 			subject: component.subject,
 			text: rendered.textContent,
