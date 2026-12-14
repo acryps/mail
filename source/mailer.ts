@@ -84,25 +84,21 @@ export class Mailer {
 			options.dkim = this.dkim;
 		}
 
-		const sendRetryOptions = this.sendRetryOptions ?? { intervalSeconds: 0, maxRetries: 1 };
-		let retries = 0;
+		const { intervalSeconds, maxRetries } = this.sendRetryOptions ?? { intervalSeconds: 0, maxRetries: 1 };
 
-		return new Promise<void>((done, reject) => {
-			const interval = setInterval(() => {
-				this.transporter.sendMail(options, (error: any) => {
-					if (error) {
-						retries++;
+		// attempts run one after another, a new attempt only starts once the previous one failed
+		for (let attempt = 1; ; attempt++) {
+			try {
+				await this.transporter.sendMail(options);
 
-						if (retries >= sendRetryOptions.maxRetries) {
-							clearInterval(interval);
-							reject(error);
-						}
-					} else {
-						clearInterval(interval);
-						done();
-					}
-				});
-			}, sendRetryOptions.intervalSeconds * 1000);
-		});
+				return;
+			} catch (error) {
+				if (attempt >= maxRetries) {
+					throw error;
+				}
+
+				await new Promise(resolve => setTimeout(resolve, intervalSeconds * 1000));
+			}
+		}
 	}
 }
