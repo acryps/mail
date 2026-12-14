@@ -97,7 +97,18 @@ Finally a mail can be simply sent like this:
 mailer.send(RECIPIENTS, new ExampleMail());
 ```
 
-The recipients can be a single string or an array of strings. The send method returns a Promise\<void>.
+The recipients can be a single address or an array of addresses. An address is either a string or an object with a name, like `{ name: 'Jane Doe', address: 'jane@example.com' }`.
+
+To send copies, pass an object with `to`, `cc` and `bcc` instead. Every field is optional and accepts a single address or an array of addresses. Bcc recipients are not visible to the other recipients.
+```ts
+mailer.send({
+	to: 'jane@example.com',
+	cc: ['team@example.com', { name: 'John Doe', address: 'john@example.com' }],
+	bcc: 'archive@example.com'
+}, new ExampleMail());
+```
+
+The send method returns a Promise\<void>.
 
 > It's strongly recommended to use `then`, `catch` and `finally` instead of awaiting the promise to prevent blocking the request for multiple seconds. The `Mailer` is designed as a fire and forget principle.
 

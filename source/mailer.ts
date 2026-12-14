@@ -16,6 +16,14 @@ export type MailAddress = string | {
 	address: string;
 }
 
+export type MailAddressList = MailAddress | MailAddress[];
+
+export type MailRecipients = MailAddressList | {
+	to?: MailAddressList;
+	cc?: MailAddressList;
+	bcc?: MailAddressList;
+}
+
 type DKIM = {
 	domainName: string,
 	keySelector: string,
@@ -66,15 +74,22 @@ export class Mailer {
 		return this;
 	}
 
-	async send(recipients: string | string[], component: MailComponent) {
+	async send(recipients: MailRecipients, component: MailComponent) {
 		await component.load();
 
 		const rendered = component.render();
 
+		// a plain address (or list of addresses) is sent to directly, an object can contain cc and bcc
+		const { to, cc, bcc } = typeof recipients == 'string' || Array.isArray(recipients) || 'address' in recipients
+			? { to: recipients, cc: undefined, bcc: undefined }
+			: recipients;
+
 		const options: SendMailOptions = {
 			from: this.sender,
 			replyTo: this.replyTo,
-			to: Array.isArray(recipients) ? recipients.join(', ') : recipients,
+			to,
+			cc,
+			bcc,
 			subject: component.subject,
 			text: rendered.textContent,
 			html: rendered.outerHTML,
